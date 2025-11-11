@@ -110,9 +110,5 @@ Hệ thống hỗ trợ **phân công nhiệm vụ, theo dõi tiến độ, gử
 
 ---
 
-## 📊 Mở rộng trong tương lai
 
-* Module **Quản lý chi phí dự án**
-* **Đánh giá hiệu suất theo KPI**
-* **Chatbot hỗ trợ người dùng**
 
