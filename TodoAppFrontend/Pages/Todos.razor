@@ -1,0 +1,331 @@
+@page "/todos"
+@using TodoAppFrontend.Models
+@using TodoAppFrontend.Services
+@inject TodoService TodoService
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Todo Tasks</PageTitle>
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>Todo Tasks</h1>
+        <button class="btn btn-primary" @onclick="ShowAddModal">
+            <span class="bi bi-plus-circle"></span> Thêm Task Mới
+        </button>
+    </div>
+
+    @if (isLoading)
+    {
+        <div class="text-center">
+            <div class="spinner-border" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    }
+    else if (todos.Count == 0)
+    {
+        <div class="alert alert-info">
+            <p>Chưa có task nào. Hãy thêm task đầu tiên của bạn!</p>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var todo in todos)
+            {
+                <div class="col-md-6 col-lg-4 mb-3">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">@todo.Title</h5>
+                            @if (!string.IsNullOrEmpty(todo.Description))
+                            {
+                                <p class="card-text text-muted">@todo.Description</p>
+                            }
+                            <div class="mb-2">
+                                @if (todo.Priority.HasValue)
+                                {
+                                    <span class="badge @GetPriorityBadgeClass(todo.Priority.Value)">
+                                        @GetPriorityText(todo.Priority.Value)
+                                    </span>
+                                }
+                                @if (todo.Status.HasValue)
+                                {
+                                    <span class="badge @GetStatusBadgeClass(todo.Status.Value)">
+                                        @GetStatusText(todo.Status.Value)
+                                    </span>
+                                }
+                            </div>
+                            @if (todo.DueDate.HasValue)
+                            {
+                                <p class="card-text">
+                                    <small class="text-muted">
+                                        <strong>Due:</strong> @todo.DueDate.Value.ToString("dd/MM/yyyy")
+                                    </small>
+                                </p>
+                            }
+                            @if (todo.ProgressPercentage.HasValue)
+                            {
+                                <div class="progress mb-2" style="height: 20px;">
+                                    <div class="progress-bar" role="progressbar" 
+                                         style="width: @todo.ProgressPercentage%"
+                                         aria-valuenow="@todo.ProgressPercentage" 
+                                         aria-valuemin="0" 
+                                         aria-valuemax="100">
+                                        @todo.ProgressPercentage%
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                        <div class="card-footer">
+                            <button class="btn btn-sm btn-outline-primary" @onclick="() => EditTodo(todo)">
+                                <span class="bi bi-pencil"></span> Sửa
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteTodo(todo)">
+                                <span class="bi bi-trash"></span> Xóa
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<!-- Add/Edit Modal -->
+@if (showModal)
+{
+    <div class="modal show d-block" tabindex="-1" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">@(currentTodo?.TaskId > 0 ? "Sửa Task" : "Thêm Task Mới")</h5>
+                    <button type="button" class="btn-close" @onclick="CloseModal"></button>
+                </div>
+                <div class="modal-body">
+                    <EditForm Model="@currentTodo" OnValidSubmit="@SaveTodo">
+                        <DataAnnotationsValidator />
+                        <div class="mb-3">
+                            <label class="form-label">Tiêu đề *</label>
+                            <InputText @bind-Value="currentTodo!.Title" class="form-control" />
+                            <ValidationMessage For="@(() => currentTodo.Title)" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Mô tả</label>
+                            <InputTextArea @bind-Value="currentTodo!.Description" class="form-control" rows="3" />
+                        </div>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Độ ưu tiên</label>
+                                <InputSelect @bind-Value="currentTodo!.Priority" class="form-select">
+                                    <option value="">Chọn độ ưu tiên</option>
+                                    <option value="1">Thấp</option>
+                                    <option value="2">Trung bình</option>
+                                    <option value="3">Cao</option>
+                                    <option value="4">Khẩn cấp</option>
+                                </InputSelect>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Trạng thái</label>
+                                <InputSelect @bind-Value="currentTodo!.Status" class="form-select">
+                                    <option value="">Chọn trạng thái</option>
+                                    <option value="0">Chưa bắt đầu</option>
+                                    <option value="1">Đang làm</option>
+                                    <option value="2">Hoàn thành</option>
+                                    <option value="3">Đã hủy</option>
+                                </InputSelect>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Tiến độ (%)</label>
+                            <InputNumber @bind-Value="currentTodo!.ProgressPercentage" class="form-control" min="0" max="100" />
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Ngày đến hạn</label>
+                            <InputDate @bind-Value="dueDateDateTime" class="form-control" />
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" @onclick="CloseModal">Hủy</button>
+                            <button type="submit" class="btn btn-primary">Lưu</button>
+                        </div>
+                    </EditForm>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<TodoTask> todos = new();
+    private bool isLoading = true;
+    private bool showModal = false;
+    private TodoTask? currentTodo;
+    private DateTime? dueDateDateTime;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTodos();
+    }
+
+    private async Task LoadTodos()
+    {
+        isLoading = true;
+        todos = await TodoService.GetTodosAsync();
+        isLoading = false;
+        StateHasChanged();
+    }
+
+    private void ShowAddModal()
+    {
+        currentTodo = new TodoTask
+        {
+            Title = "",
+            Description = "",
+            Priority = 2,
+            Status = 0,
+            ProgressPercentage = 0,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        };
+        dueDateDateTime = null;
+        showModal = true;
+    }
+
+    private void EditTodo(TodoTask todo)
+    {
+        currentTodo = new TodoTask
+        {
+            TaskId = todo.TaskId,
+            Title = todo.Title,
+            Description = todo.Description,
+            Priority = todo.Priority,
+            Status = todo.Status,
+            ProgressPercentage = todo.ProgressPercentage,
+            DueDate = todo.DueDate,
+            CreatedAt = todo.CreatedAt,
+            UpdatedAt = todo.UpdatedAt
+        };
+        dueDateDateTime = todo.DueDate.HasValue ? todo.DueDate.Value.ToDateTime(TimeOnly.MinValue) : null;
+        showModal = true;
+    }
+
+    private void CloseModal()
+    {
+        showModal = false;
+        currentTodo = null;
+        dueDateDateTime = null;
+    }
+
+    private async Task SaveTodo()
+    {
+        if (currentTodo == null) return;
+
+        if (dueDateDateTime.HasValue)
+        {
+            currentTodo.DueDate = DateOnly.FromDateTime(dueDateDateTime.Value);
+        }
+        else
+        {
+            currentTodo.DueDate = null;
+        }
+        currentTodo.UpdatedAt = DateTime.UtcNow;
+
+        if (currentTodo.TaskId > 0)
+        {
+            // Update
+            var success = await TodoService.UpdateTodoAsync(currentTodo.TaskId, currentTodo);
+            if (success)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Cập nhật task thành công!");
+            }
+            else
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Có lỗi xảy ra khi cập nhật task!");
+            }
+        }
+        else
+        {
+            // Create
+            currentTodo.CreatedAt = DateTime.UtcNow;
+            currentTodo.CreatedBy = 1; // Default user ID
+            var created = await TodoService.CreateTodoAsync(currentTodo);
+            if (created != null)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Tạo task thành công!");
+            }
+            else
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Có lỗi xảy ra khi tạo task!");
+            }
+        }
+
+        CloseModal();
+        await LoadTodos();
+    }
+
+    private async Task DeleteTodo(TodoTask todo)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Bạn có chắc chắn muốn xóa task '{todo.Title}'?");
+        if (confirmed)
+        {
+            var success = await TodoService.DeleteTodoAsync(todo.TaskId);
+            if (success)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Xóa task thành công!");
+                await LoadTodos();
+            }
+            else
+            {
+                await JSRuntime.InvokeVoidAsync("alert", "Có lỗi xảy ra khi xóa task!");
+            }
+        }
+    }
+
+    private string GetPriorityBadgeClass(short priority)
+    {
+        return priority switch
+        {
+            1 => "bg-secondary",
+            2 => "bg-info",
+            3 => "bg-warning",
+            4 => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string GetPriorityText(short priority)
+    {
+        return priority switch
+        {
+            1 => "Thấp",
+            2 => "Trung bình",
+            3 => "Cao",
+            4 => "Khẩn cấp",
+            _ => "Không xác định"
+        };
+    }
+
+    private string GetStatusBadgeClass(short status)
+    {
+        return status switch
+        {
+            0 => "bg-secondary",
+            1 => "bg-primary",
+            2 => "bg-success",
+            3 => "bg-danger",
+            _ => "bg-secondary"
+        };
+    }
+
+    private string GetStatusText(short status)
+    {
+        return status switch
+        {
+            0 => "Chưa bắt đầu",
+            1 => "Đang làm",
+            2 => "Hoàn thành",
+            3 => "Đã hủy",
+            _ => "Không xác định"
+        };
+    }
+}
+

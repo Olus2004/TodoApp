@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "TodoAppDb": {
+      "commandName": "Project"
+    },
+    "Container (Dockerfile)": {
+      "commandName": "Docker"
+    }
+  }
+}
