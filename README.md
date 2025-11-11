@@ -102,12 +102,6 @@ Hệ thống hỗ trợ **phân công nhiệm vụ, theo dõi tiến độ, gử
 * **UI Library:** Tailwind CSS
 * **API Communication:** Axios / Fetch API
 
-### ☁️ Hạ tầng & Công cụ
-
-* **Hosting:** IIS / Docker / Cloud (Azure, AWS EC2)
-* **Source Control:** Git + GitHub
-* **CI/CD:** (Tùy chọn) GitHub Actions / Azure DevOps
-
 ---
 
 
