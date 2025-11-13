@@ -4,7 +4,6 @@ using System.Security.Cryptography;
 using System.Text;
 using TodoApp.Db;
 using TodoApp.Db.Models;
-using TodoApp.Services;
 using TodoApp.ViewModels;
 
 namespace TodoApp.Controllers
@@ -14,12 +13,10 @@ namespace TodoApp.Controllers
     public class AuthController : ControllerBase
     {
         private readonly TodoAppContext _context;
-        private readonly IJwtService _jwtService;
 
-        public AuthController(TodoAppContext context, IJwtService jwtService)
+        public AuthController(TodoAppContext context)
         {
             _context = context;
-            _jwtService = jwtService;
         }
 
         [HttpPost("register")]
@@ -55,12 +52,8 @@ namespace TodoApp.Controllers
             _context.Users.Add(user);
             await _context.SaveChangesAsync();
 
-            // Tạo token
-            var token = _jwtService.GenerateToken(user.UserId, user.Username, user.Email);
-
             return Ok(new AuthResponse
             {
-                Token = token,
                 UserId = user.UserId,
                 Username = user.Username,
                 Email = user.Email,
@@ -87,12 +80,8 @@ namespace TodoApp.Controllers
             user.LastLogin = DateTime.UtcNow;
             await _context.SaveChangesAsync();
 
-            // Tạo token
-            var token = _jwtService.GenerateToken(user.UserId, user.Username, user.Email);
-
             return Ok(new AuthResponse
             {
-                Token = token,
                 UserId = user.UserId,
                 Username = user.Username,
                 Email = user.Email,
