@@ -1,0 +1,5 @@
+# Ignore all files in Uploads directory except .gitignore
+*
+!.gitignore
+
+
